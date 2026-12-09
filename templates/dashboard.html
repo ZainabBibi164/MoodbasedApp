@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="space-y-8 animate-fade-in">
+
+  <!-- 🌟 Feeling Weather Bar -->
+  {% if latest_mood %}
+  <div class="glass-gradient p-4 rounded-xl text-white text-center">
+    <p class="text-lg">
+      Today feels like <strong>{{ latest_mood.emotion or '—' }}</strong> under 
+      <strong>{{ latest_mood.activity or '—' }}</strong> skies ☁️ — 
+      energy at <strong>{{ latest_mood.energy_level or '-' }}/5 ⚡</strong>
+    </p>
+  </div>
+  {% endif %}
+
+  <!-- 🏅 Badges -->
+  {% if badges %}
+  <div class="bg-white/80 backdrop-blur-md rounded-2xl shadow-xl p-6">
+    <h3 class="text-xl font-semibold text-gray-800 mb-4">Your Badges 🎖️</h3>
+    <div class="flex flex-wrap gap-2">
+      {% for badge in badges %}
+      <span class="bg-pastel-yellow px-3 py-1 rounded-full text-sm font-medium">{{ badge }}</span>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- 🕒 Mood Timeline -->
+  <div class="bg-white/80 backdrop-blur-md rounded-2xl shadow-xl p-6">
+    <h3 class="text-xl font-semibold text-gray-800 mb-4">Mood Timeline</h3>
+    <div class="space-y-4 max-h-96 overflow-y-auto">
+      {% for entry in timeline %}
+      <div class="flex items-center space-x-4 p-4 rounded-xl transition hover:shadow-lg"
+           style="background-color:
+             {% if entry.emotion == 'Joyful' %}#FFD6A5
+             {% elif entry.emotion == 'Peaceful' %}#B5EAD7
+             {% elif entry.emotion == 'Stressed' %}#FFB6B9
+             {% elif entry.emotion == 'Anxious' %}#C2C2C2
+             {% else %}#E0C3FC{% endif %}">
+        <span class="text-2xl">{{ entry.emoji }}</span>
+        <div class="flex-1">
+          <p class="font-semibold">{{ entry.weekday }}, {{ entry.full_date }}</p>
+          <p class="text-sm text-gray-700">{{ entry.note or 'No note' }}</p>
+          <p class="text-sm text-gray-700 mt-1">
+            <strong>Activity:</strong> {{ entry.activity or '—' }} |
+            <strong>Emotion:</strong> {{ entry.emotion or '—' }} |
+            <strong>Energy:</strong> ⚡ {{ entry.energy_level or '-' }}/5
+          </p>
+        </div>
+        <form method="POST" action="{{ url_for('delete_mood', mood_id=entry.id) }}" onsubmit="return confirm('Delete this mood?');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button type="submit" class="text-red-500 hover:text-red-700 text-sm">
+            <i class="fas fa-trash-alt"></i> Delete
+          </button>
+        </form>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- 📅 Calendar -->
+  <div class="bg-white/80 backdrop-blur-md rounded-2xl shadow-xl p-6">
+    <h3 class="text-xl font-semibold text-gray-800 mb-4">Monthly Calendar</h3>
+    <div class="grid grid-cols-7 gap-1 text-center text-sm">
+      <div class="font-semibold py-2">S</div>
+      <div class="font-semibold py-2">M</div>
+      <div class="font-semibold py-2">T</div>
+      <div class="font-semibold py-2">W</div>
+      <div class="font-semibold py-2">T</div>
+      <div class="font-semibold py-2">F</div>
+      <div class="font-semibold py-2">S</div>
+
+      {% for day in calendar_days %}
+      {% set day_num = day.day %}
+      {% set is_today = day == today %}
+      {% set mood_data = cal_dict.get(day, {}) %}
+      <div class="calendar-day p-2 relative group cursor-pointer hover:bg-gray-100 rounded transition"
+           data-year="{{ day.year }}" data-month="{{ day.month }}" data-day="{{ day_num }}">
+        <span class="{{ 'font-bold text-pastel-purple' if is_today else '' }}">{{ day_num }}</span>
+        {% if mood_data.icon %}
+        <div class="absolute -top-2 -right-2 w-4 h-4 rounded-full {{ mood_data.color }} flex items-center justify-center text-xs">
+          {{ MOOD_EMOJIS[mood_data.icon] }}
+        </div>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const MOOD_EMOJIS = {{ MOOD_EMOJIS | tojson }};
+  document.querySelectorAll('.calendar-day').forEach(day => {
+    day.addEventListener('click', () => {
+      const { year, month, day: dayNum } = day.dataset;
+      fetch(`/calendar_detail/${year}/${month}/${dayNum}`)
+        .then(res => res.json())
+        .then(data => {
+          if (data.error) alert(data.error);
+          else alert(`${data.emoji || MOOD_EMOJIS[data.mood_icon] || '❓'} - ${data.note || 'No note'} (${data.full_date})`);
+        })
+        .catch(() => alert('Error fetching mood detail'));
+    });
+  });
+});
+</script>
+{% endblock %}

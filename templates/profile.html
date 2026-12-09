@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}My Profile{% endblock %}
+{% block content %}
+
+<div class="max-w-2xl mx-auto animate-fade-in mt-8">
+    <!-- Header -->
+    <div class="text-center mb-10">
+        <h2 class="text-4xl font-extrabold text-gray-800 mb-2">🌈 My Profile</h2>
+        <p class="text-gray-600 text-sm">Your personal mood journey & achievements</p>
+    </div>
+
+    <!-- Profile Card -->
+    <div class="bg-white/80 backdrop-blur-xl rounded-3xl shadow-2xl p-8 space-y-8 border border-gray-100">
+
+        <!-- Username -->
+        <div class="text-center">
+            <h3 class="text-2xl font-semibold text-gray-800">Welcome, 
+                <span class="text-pastel-purple">{{ current_user.username }}</span>!
+            </h3>
+        </div>
+
+        <!-- Happy Streak -->
+        <div class="bg-gradient-to-r from-pastel-green to-pastel-blue p-6 rounded-2xl shadow-md text-center">
+            <h4 class="text-lg font-semibold text-gray-800 mb-2 flex justify-center items-center gap-2">
+                <i class="fa-solid fa-fire text-orange-500"></i> Your Happy Streak
+            </h4>
+            <p class="text-5xl font-extrabold text-green-700 tracking-wide">
+                {{ happy_streak }} <span class="text-3xl">days 😊</span>
+            </p>
+            {% if happy_streak >= 3 %}
+            <p class="text-sm text-green-800 mt-2 animate-pulse">Keep it up! 🌟</p>
+            {% endif %}
+        </div>
+
+        <!-- Badges -->
+        <div class="text-center">
+            <h4 class="text-lg font-semibold text-gray-800 mb-2 flex justify-center items-center gap-2">
+                <i class="fa-solid fa-medal text-yellow-500"></i> Your Badges
+            </h4>
+            {% if badges %}
+            <div class="flex flex-wrap gap-3 justify-center mt-3">
+                {% for badge in badges %}
+                <span class="px-4 py-2 bg-pastel-yellow text-gray-800 rounded-full shadow-sm font-medium hover:scale-105 transform transition">
+                    🏅 {{ badge }}
+                </span>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="text-gray-600 text-sm italic mt-2">No badges yet—log more moods to unlock 🕹️</p>
+            {% endif %}
+        </div>
+
+        <form method="POST" class="space-y-8 mt-6">
+            <!-- Share Streak -->
+            <div class="flex items-center justify-center space-x-3 bg-gray-50 p-3 rounded-xl hover:bg-gray-100 transition">
+                <input type="checkbox" name="share_streak" id="share_streak"
+                    {% if share_streak %}checked{% endif %} class="rounded accent-pastel-purple w-5 h-5">
+                <label for="share_streak" class="text-sm font-medium text-gray-700">
+                    Share my happy streak publicly 🌍
+                </label>
+            </div>
+
+            <!-- Avatar Section -->
+            <div class="text-center mt-6">
+                <h4 class="text-lg font-semibold text-gray-800 mb-2">
+                    🧑 Choose Your Avatar
+                </h4>
+
+                <div class="flex justify-center space-x-6 mb-6">
+                    <label class="cursor-pointer flex items-center gap-2">
+                        <input type="radio" name="avatar_type" value="male"
+                            {% if avatar_type == 'male' %}checked{% endif %}
+                            class="accent-pastel-purple w-5 h-5">
+                        <span class="text-sm">Male</span>
+                    </label>
+                    <label class="cursor-pointer flex items-center gap-2">
+                        <input type="radio" name="avatar_type" value="female"
+                            {% if avatar_type == 'female' %}checked{% endif %}
+                            class="accent-pastel-pink w-5 h-5">
+                        <span class="text-sm">Female</span>
+                    </label>
+                </div>
+
+                <!-- Avatar Preview -->
+                <div class="relative group w-48 h-48 mx-auto rounded-full border-4 border-pastel-purple shadow-lg overflow-hidden">
+                    <img id="preview-img"
+                         src="{{ url_for('static', filename='avatars/' + avatar_type + '_' + current_mood.replace('.png', '') + '.gif') }}"
+                         alt="Avatar Preview"
+                         class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110">
+                    <div class="absolute inset-0 rounded-full bg-pastel-purple/10 opacity-0 group-hover:opacity-100 transition"></div>
+                </div>
+                <p class="text-sm text-gray-500 mt-2 italic">Live avatar updates based on your mood ✨</p>
+            </div>
+
+            <!-- Share Profile -->
+            <div class="flex items-center justify-center space-x-3 bg-gray-50 p-3 rounded-xl hover:bg-gray-100 transition">
+                <input type="checkbox" name="share_profile" id="share_profile"
+                    {% if share_profile %}checked{% endif %} class="rounded accent-pastel-purple w-5 h-5">
+                <label for="share_profile" class="text-sm font-medium text-gray-700">
+                    Make my profile public (avatar + recent moods)
+                </label>
+            </div>
+
+            <!-- Update Button -->
+            <div class="text-center">
+                <button type="submit"
+                    class="bg-gradient-to-r from-pastel-purple to-pastel-pink text-white px-10 py-3 rounded-full font-semibold hover:scale-105 transition transform shadow-lg">
+                    💾 Save Changes
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Public Streak Link -->
+    <div class="text-center mt-8">
+        <a href="{{ url_for('public_streaks') }}"
+           class="text-pastel-purple hover:underline font-medium text-sm">
+           🌍 View Public Streaks
+        </a>
+    </div>
+</div>
+
+<!-- JS for Avatar Preview -->
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const radios = document.querySelectorAll('input[name="avatar_type"]');
+    radios.forEach(radio => {
+        radio.addEventListener('change', (e) => {
+            const mood = '{{ current_mood.replace(".png", "") }}';
+            document.getElementById('preview-img').src = `/static/avatars/${e.target.value}_${mood}.gif`;
+        });
+    });
+});
+</script>
+
+{% endblock %}

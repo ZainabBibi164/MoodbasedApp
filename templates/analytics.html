@@ -1,0 +1,225 @@
+{% extends "base.html" %}
+{% block title %}Mood Analytics{% endblock %}
+{% block content %}
+
+<!-- 🌈 Animated Gradient Background -->
+<div class="fixed inset-0 -z-10 animate-gradient bg-gradient-to-br from-pastel-purple via-pastel-blue to-pastel-green bg-[length:400%_400%]"></div>
+
+<div class="space-y-10 animate-fade-in">
+<h2 class="text-3xl font-bold text-center text-gray-800 dark:text-gray-100 
+           tracking-tight mb-8">
+  🌿 Your Mood Insights
+</h2>
+
+
+  <!-- ✨ Top Stats -->
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+    <!-- Most Common Mood -->
+    <div class="mood-card glass p-6 text-center">
+      <h3 class="text-xl font-semibold text-gray-800 mb-3">Most Common Mood</h3>
+      {% if most_common %}
+      <span class="text-7xl">{{ MOOD_EMOJIS[most_common[0]] }}</span>
+      <p class="text-2xl font-bold text-pastel-purple mt-2">{{ most_common[0].replace('.png', '').title() }}</p>
+      <p class="text-gray-600">({{ most_common[1] }} times this month)</p>
+      {% else %}
+      <p class="text-gray-500">No mood data yet 🌱</p>
+      {% endif %}
+    </div>
+
+    <!-- Happy Streak -->
+    <div class="mood-card glass-gradient p-6 text-center relative overflow-hidden">
+      <h3 class="text-xl font-semibold text-gray-800 mb-3">Your Happy Streak 🔥</h3>
+      <p class="text-4xl font-bold text-white">{{ happy_streak }} days</p>
+      {% if streak_celebration %}
+      <p class="text-sm text-white mt-2 opacity-80">{{ streak_celebration }}</p>
+      {% endif %}
+      <canvas id="confettiCanvas" class="absolute top-0 left-0 w-full h-full pointer-events-none"></canvas>
+    </div>
+  </div>
+
+  <!-- 📊 Charts -->
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+    <div class="mood-card glass p-6">
+      <h3 class="text-xl font-semibold text-gray-800 mb-4">Mood Frequency</h3>
+      <div class="h-72"><canvas id="freqChart"></canvas></div>
+    </div>
+
+    <div class="mood-card glass p-6">
+      <h3 class="text-xl font-semibold text-gray-800 mb-4">Weekly Mood Trend</h3>
+      <div class="h-72"><canvas id="trendChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- 🌡️ Mood Thermometer -->
+  <div class="mood-card glass p-8 text-center">
+    <h3 class="text-xl font-semibold text-gray-800 mb-4">Mood Thermometer 🌡️</h3>
+    <canvas id="gaugeChart" width="250" height="130" class="mx-auto"></canvas>
+    <p id="avg-mood" class="mt-3 text-lg font-semibold text-gray-700"></p>
+  </div>
+
+  <!-- 💭 Reflection Summary -->
+  <div id="mood-reflection" class="glass-gradient p-6 rounded-2xl shadow-xl text-center text-white text-lg font-medium"></div>
+
+    <!-- 🕒 Mood Timeline -->
+  {% if trend_pairs %}
+  <div class="glass p-6">
+    <h3 class="text-xl font-semibold text-gray-800 mb-4 text-center">Your Mood Journey 🌙</h3>
+    <div class="flex overflow-x-auto gap-6 justify-center">
+      {% for day, mood in trend_pairs %}
+        <div class="flex flex-col items-center min-w-[80px]">
+          <span class="text-3xl">
+            {% if mood >= 4 %} 😁 {% elif mood >= 3 %} 🙂 {% elif mood >= 2 %} 😕 {% else %} 😞 {% endif %}
+          </span>
+          <p class="text-sm text-gray-600 mt-1">{{ day }}</p>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+
+<!-- JSON Data -->
+<script id="analytics-data" type="application/json">
+{{ {
+    'freq_labels': freq_labels,
+    'freq_data': freq_data,
+    'trend_days': trend_days,
+    'trend_scores': trend_scores,
+    'happy_streak': happy_streak
+} | tojson | safe }}
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const data = JSON.parse(document.getElementById("analytics-data").textContent);
+  const freqLabels = data.freq_labels;
+  const freqData = data.freq_data;
+  const trendDays = data.trend_days;
+  const trendScores = data.trend_scores;
+  const happyStreak = data.happy_streak;
+
+  // 🎨 Pastel Mood Palette
+  const colors = ["#FFD6A5","#FDFFB6","#CAFFBF","#9BF6FF","#A0C4FF","#BDB2FF","#FFC6FF"];
+
+  // 🍩 Doughnut Chart
+  new Chart(document.getElementById("freqChart"), {
+    type: "doughnut",
+    data: {
+      labels: freqLabels,
+      datasets: [{
+        data: freqData,
+        backgroundColor: colors,
+        borderColor: "rgba(255,255,255,0.7)",
+        borderWidth: 2
+      }]
+    },
+    options: {
+      cutout: "65%",
+      plugins: { legend: { position: "bottom", labels: { color: "#4B5563" } } }
+    }
+  });
+
+  // 📈 Line Chart
+  new Chart(document.getElementById("trendChart"), {
+    type: "line",
+    data: {
+      labels: trendDays,
+      datasets: [{
+        label: "Mood Score (1–5)",
+        data: trendScores,
+        borderColor: "#C084FC",
+        backgroundColor: "rgba(192,132,252,0.25)",
+        fill: true,
+        tension: 0.4,
+        pointRadius: 5,
+        pointBackgroundColor: "#C084FC"
+      }]
+    },
+    options: {
+      scales: { y: { beginAtZero: true, max: 5 } },
+      plugins: { legend: { display: false } }
+    }
+  });
+
+  // 🌡️ Gauge Chart
+  const avgMood = trendScores.length ? (trendScores.reduce((a,b)=>a+b,0)/trendScores.length).toFixed(1) : 0;
+  document.getElementById("avg-mood").textContent = `Average Mood: ${avgMood}/5`;
+
+  new Chart(document.getElementById("gaugeChart"), {
+    type: "doughnut",
+    data: {
+      datasets: [{
+        data: [avgMood, 5 - avgMood],
+        backgroundColor: ["#D6BCFA","#F3E8FF"],
+        borderWidth: 0,
+        circumference: 180,
+        rotation: 270
+      }]
+    },
+    options: {
+      cutout: "75%",
+      plugins: { legend: { display: false } }
+    }
+  });
+
+  // 🎉 Confetti Celebration
+  if (happyStreak >= 5) {
+    const end = Date.now() + 2000;
+    (function frame() {
+      confetti({ particleCount: 5, spread: 70, origin: { y: 0.6 } });
+      if (Date.now() < end) requestAnimationFrame(frame);
+    })();
+  }
+
+  // 💭 AI-Style Reflection
+  const reflection = document.getElementById("mood-reflection");
+  if (avgMood >= 4) reflection.textContent = "🌞 You're glowing with positivity this week!";
+  else if (avgMood >= 3) reflection.textContent = "🌿 Calm and balanced — keep up your inner peace!";
+  else if (avgMood >= 2) reflection.textContent = "🌧 Some rough days, but you're pushing through. Proud of you 💪";
+  else reflection.textContent = "💔 A tough week emotionally — take it slow, self-care matters ❤️";
+});
+</script>
+
+<!-- ✨ Premium Effects CSS -->
+<style>
+.animate-gradient {
+  background-size: 400% 400%;
+  animation: gradientShift 10s ease infinite;
+}
+@keyframes gradientShift {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+.glass {
+  background: rgba(255,255,255,0.75);
+  backdrop-filter: blur(12px);
+  border-radius: 1rem;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.05);
+}
+
+.glass-gradient {
+  background: linear-gradient(135deg, rgba(192,132,252,0.7), rgba(99,102,241,0.6));
+  backdrop-filter: blur(14px);
+  border-radius: 1rem;
+  box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+}
+
+.mood-card {
+  opacity: 0;
+  transform: translateY(30px);
+  animation: slideUp 0.8s ease forwards;
+}
+@keyframes slideUp {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+</style>
+
+{% endblock %}

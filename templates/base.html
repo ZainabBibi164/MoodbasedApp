@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Mood Tracker{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/output.css') }}">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Font Awesome Icons -->
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'pastel-blue': '#A7C7E7',
+            'pastel-green': '#B5EAD7',
+            'pastel-pink': '#F7C1BB',
+            'pastel-yellow': '#FFF3CD',
+            'pastel-purple': '#D6BCFA'
+          },
+          animation: {
+            'fade-in': 'fadeIn 0.5s ease-in-out'
+          }
+        }
+      }
+    };
+  </script>
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="bg-gradient-to-br from-pastel-blue to-pastel-green min-h-screen font-sans antialiased">
+
+  <!-- Navbar -->
+  <nav class="bg-white/90 backdrop-blur-md shadow-lg border-b border-gray-200 fixed w-full top-0 z-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row justify-between h-16 items-center md:items-stretch">
+        <div class="flex items-center w-full md:w-auto justify-between md:justify-start">
+          <h1 class="text-2xl font-bold text-gray-800">Mood Tracker</h1>
+          {% if current_user.is_authenticated %}
+          <div id="live-avatar" class="w-10 h-10 ml-4 rounded-full overflow-hidden hidden sm:block">
+            <img id="avatar-img"
+                 src="{{ url_for('static', filename='avatars/' + current_user.avatar_type + '_' + current_user.current_mood.replace('.png', '') + '.gif') }}"
+                 alt="Your Avatar"
+                 class="w-full h-full object-cover animate-pulse">
+          </div>
+          {% endif %}
+          <button class="md:hidden text-gray-600 hover:text-gray-800" id="mobile-menu-btn">
+            <i class="fas fa-bars text-xl"></i>
+          </button>
+        </div>
+
+        {% if current_user.is_authenticated %}
+        <div class="hidden md:flex flex-col md:flex-row items-center space-y-2 md:space-y-0 md:space-x-4 mt-2 md:mt-0 text-sm font-medium" id="mobile-menu">
+          <a href="{{ url_for('log') }}" class="hover:text-pastel-purple">Log Mood</a>
+          <a href="{{ url_for('dashboard') }}" class="hover:text-pastel-purple">Dashboard</a>
+          <a href="{{ url_for('analytics') }}" class="hover:text-pastel-purple">Analytics</a>
+          <a href="{{ url_for('feed') }}" class="hover:text-pastel-purple">Community</a>
+          <a href="{{ url_for('profile') }}" class="hover:text-pastel-purple">Profile</a>
+          <a href="{{ url_for('public_streaks') }}" class="hover:text-pastel-purple">Public Streaks</a>
+          <a href="{{ url_for('logout') }}" class="bg-pastel-pink text-white px-4 py-2 rounded-full hover:bg-pink-400 transition">Logout</a>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </nav>
+
+  <!-- Flash Messages -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24">
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        <div class="mb-4 animate-fade-in space-y-2">
+          {% for message in messages %}
+          <div class="bg-pastel-yellow text-gray-800 p-4 rounded-lg shadow-md border-l-4 border-yellow-400">
+            {{ message }}
+            {% if 'logged' in message %}
+            <div class="mt-2 flex space-x-2 flex-wrap">
+              <a href="{{ url_for('dashboard') }}" class="text-pastel-purple text-sm underline">→ Dashboard</a>
+              <a href="{{ url_for('analytics') }}" class="text-pastel-purple text-sm underline">→ Analytics</a>
+            </div>
+            {% endif %}
+          </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const toggleBtn = document.getElementById("chat-toggle-btn");
+  const closeBtn = document.getElementById("chat-close");
+  const chatWindow = document.getElementById("chat-window");
+  const sendBtn = document.getElementById("chat-send");
+  const messages = document.getElementById("chat-messages");
+
+  // Function to add a message to the chat
+  function addMessage(text, sender) {
+    const div = document.createElement("div");
+    div.className = sender === "user" ? "text-right my-2" : "text-left my-2";
+    div.innerHTML = `<div class="inline-block p-2 rounded-lg ${
+      sender === "user" ? "bg-pastel-purple text-white" : "bg-pastel-blue text-gray-800"
+    }">${text}</div>`;
+    messages.appendChild(div);
+    messages.scrollTop = messages.scrollHeight;
+  }
+
+  // Function to fetch a quote from the server
+  async function getQuote() {
+    addMessage("Fetching your mood-based quote...", "bot");
+    try {
+      const res = await fetch("/mood-quote");  // New route we'll create
+      const data = await res.json();
+      messages.lastChild.remove();
+      addMessage(data.quote, "bot");
+    } catch {
+      messages.lastChild.remove();
+      addMessage("⚠️ Unable to fetch quote. Try again later.", "bot");
+    }
+  }
+
+  // Toggle and close buttons
+  if (toggleBtn && closeBtn && chatWindow) {
+    toggleBtn.onclick = () => chatWindow.classList.toggle("hidden");
+    closeBtn.onclick = () => chatWindow.classList.add("hidden");
+  }
+
+  // Send button now just fetches a mood-based quote
+  sendBtn.onclick = getQuote;
+
+  // Press Enter to fetch a quote
+  const input = document.getElementById("chat-input");
+  input.addEventListener("keypress", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      getQuote();
+    }
+  });
+});
+</script>
+
+ 
+  </script>
+</body>
+</html>
